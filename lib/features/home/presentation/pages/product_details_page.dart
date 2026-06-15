@@ -28,7 +28,11 @@ class ProductDetailsPage extends StatelessWidget {
           onPressed: () {
             Navigator.pop(context);
           },
-          icon: Icon(Icons.arrow_back_ios_new, color: Colors.black, size: 15),
+          icon: const Icon(
+            Icons.arrow_back_ios_new,
+            color: Colors.black,
+            size: 15,
+          ),
         ),
         title: product.name,
         showCart: true,
@@ -42,7 +46,7 @@ class ProductDetailsPage extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Container(
-              padding: EdgeInsets.all(10),
+              padding: const EdgeInsets.all(10),
               height: 280,
               width: double.infinity,
               decoration: BoxDecoration(
@@ -51,9 +55,9 @@ class ProductDetailsPage extends StatelessWidget {
                   bottomLeft: Radius.circular(30),
                   bottomRight: Radius.circular(30),
                 ),
-                boxShadow: [
+                boxShadow: const [
                   BoxShadow(
-                    color: const Color.fromARGB(103, 0, 0, 0),
+                    color: Color.fromARGB(103, 0, 0, 0),
                     blurRadius: 10,
                     offset: Offset(0, 1),
                   ),
@@ -99,16 +103,69 @@ class ProductDetailsPage extends StatelessWidget {
                         product.price.toString(),
                         style: AppTextStyles.productPrice2,
                       ),
-                      Text(" :السعر", style: AppTextStyles.productPrice2),
+                      Text(" :السعر كاش", style: AppTextStyles.productPrice2),
                     ],
                   ),
 
                   const SizedBox(height: 5),
 
                   Text(
-                    "الكميه: ${product.quantity}",
+                    "الكمية المتاحة: ${product.quantity}",
                     textDirection: TextDirection.rtl,
                     style: AppTextStyles.productPrice2,
+                  ),
+
+                  const SizedBox(height: 15),
+
+                  // 💡 إضافة بطاقة حساب القسط الشهري الآلي لإبراز فكرة مشروع التخرج
+                  Container(
+                    width: double.infinity,
+                    padding: const EdgeInsets.all(12),
+                    decoration: BoxDecoration(
+                      color: Colors.blue.withOpacity(0.1),
+                      borderRadius: BorderRadius.circular(15),
+                      border: Border.all(color: Colors.blue.withOpacity(0.3)),
+                    ),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.end,
+                      children: [
+                        Row(
+                          mainAxisAlignment: MainAxisAlignment.end,
+                          children: [
+                            Text(
+                              "خطة التقسيط المرنة",
+                              style: AppTextStyles.productPrice2.copyWith(
+                                color: Colors.blue,
+                                fontWeight: FontWeight.bold,
+                              ),
+                            ),
+                            const SizedBox(width: 5),
+                            const Icon(
+                              Icons.credit_card,
+                              color: Colors.blue,
+                              size: 20,
+                            ),
+                          ],
+                        ),
+                        const SizedBox(height: 5),
+                        Text(
+                          "قسط شهري يبدأ من: ${(product.price / 12).toStringAsFixed(2)} ريال / شهرياً",
+                          textDirection: TextDirection.rtl,
+                          style: AppTextStyles.productPrice3.copyWith(
+                            fontWeight: FontWeight.bold,
+                            color: Colors.black87,
+                          ),
+                        ),
+                        Text(
+                          "* فترة السداد تصل إلى 12 شهر بناءً على السكور الائتماني الخاص بك",
+                          textDirection: TextDirection.rtl,
+                          style: AppTextStyles.productPrice3.copyWith(
+                            fontSize: 11,
+                            color: Colors.grey[600],
+                          ),
+                        ),
+                      ],
+                    ),
                   ),
 
                   const SizedBox(height: 20),
@@ -152,9 +209,7 @@ class ProductDetailsPage extends StatelessWidget {
                                 },
 
                                 label: Text(
-                                  isInCart
-                                      ? "تمت الإضافة"
-                                      : "إضافة إلى السلة",
+                                  isInCart ? "تمت الإضافة" : "إضافة إلى السلة",
                                   style: AppTextStyles.buttontextaddcard,
                                 ),
                               );

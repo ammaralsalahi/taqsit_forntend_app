@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:installment/core/router/app_router.dart';
-import 'package:installment/features/Auth/bloc/auth_bloc.dart';
 import 'package:installment/features/cart/bloc/cart_bloc.dart';
 // import 'package:installment/features/cart/presentation/pages/cart_page.dart';
 import 'package:installment/features/favorites/bloc/favorite_bloc.dart';
@@ -24,7 +23,7 @@ class _MyAppState extends State<MyApp> {
   Widget build(BuildContext context) {
     return MultiBlocProvider(
       providers: [
-        BlocProvider(create: (context) => AuthBloc()),
+        // BlocProvider(create: (context) => AuthBloc()),
         BlocProvider(create: (context) => FavoritesBloc()),
         BlocProvider(create: (context) => CartBloc()),
       ],
