@@ -1,6 +1,5 @@
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter_remix/flutter_remix.dart';
 
 class MainBottomNavBar extends StatelessWidget {
   final int currentIndex;
@@ -29,47 +28,28 @@ class MainBottomNavBar extends StatelessWidget {
       selectedItemColor: const Color.fromARGB(228, 255, 141, 34),
       unselectedItemColor: const Color.fromARGB(255, 100, 100, 100),
       type: BottomNavigationBarType.fixed,
-      iconSize: 22,
+      iconSize: 24, // تم تكبير الأيقونات قليلاً لتتناسب مع التصميم الجديد الثلاثي
       selectedFontSize: 12,
       unselectedFontSize: 11,
-      items: [
-        // الأندكس 0: حسابي (صفحة البروفايل الحقيقية الحين جاهزة لتربطها هنا)
-        const BottomNavigationBarItem(
+      items: const [
+        // الأندكس 0: حسابي (الملف الشخصي)
+        BottomNavigationBarItem(
           icon: Icon(CupertinoIcons.person),
           activeIcon: Icon(CupertinoIcons.person_fill),
           label: "حسابي",
         ),
 
-        // الأندكس 1: تم تعديلها من المفضلات إلى أقساطي 💸
-        const BottomNavigationBarItem(
+        // الأندكس 1: أقساطي (لمتابعة العمليات المالية والسداد)
+        BottomNavigationBarItem(
           icon: Icon(CupertinoIcons.creditcard),
           activeIcon: Icon(CupertinoIcons.creditcard_fill),
           label: "أقساطي",
         ),
 
-        // الأندكس 2: السلة بالديزاين المميز حقك
+        // الأندكس 2: الرئيسية
         BottomNavigationBarItem(
-          icon: Container(
-            padding: const EdgeInsets.all(10),
-            decoration: const BoxDecoration(
-              color: Colors.deepOrange,
-              shape: BoxShape.circle,
-            ),
-            child: const Icon(CupertinoIcons.cart_fill, color: Colors.white),
-          ),
-          label: "السلة",
-        ),
-
-        // الأندكس 3: الفئات
-        const BottomNavigationBarItem(
-          icon: Icon(CupertinoIcons.square_grid_2x2),
-          activeIcon: Icon(CupertinoIcons.square_grid_2x2_fill),
-          label: "الفئات",
-        ),
-
-        // الأندكس 4: الرئيسية
-        const BottomNavigationBarItem(
-          icon: Icon(FlutterRemix.home_smile_2_line, size: 25),
+          icon: Icon(CupertinoIcons.house),
+          activeIcon: Icon(CupertinoIcons.house_fill),
           label: "الرئيسية",
         ),
       ],
