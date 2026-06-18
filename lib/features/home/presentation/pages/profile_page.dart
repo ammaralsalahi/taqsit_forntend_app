@@ -1,6 +1,7 @@
+// lib/features/home/presentation/pages/profile_page.dart
 import 'package:flutter/material.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import '../../../../data/repository/home_repository.dart';
-import '../../../../core/theme/app_colors.dart';
 
 class ProfilePage extends StatefulWidget {
   const ProfilePage({super.key});
@@ -17,10 +18,12 @@ class _ProfilePageState extends State<ProfilePage> {
     return Directionality(
       textDirection: TextDirection.rtl, // تنسيق المحاذاة للغة العربية بالكامل
       child: Scaffold(
-        backgroundColor: const Color(0xFFF8F9FA), // خلفية هادئة واحترافية
+        backgroundColor: const Color(
+          0xFFF8F9FA,
+        ), // خلفية هادئة واحترافية متناسقة
         appBar: AppBar(
           title: const Text(
-            'الملف الشخصي',
+            'الملف الشخصي والمالي',
             style: TextStyle(
               fontFamily: 'cairo',
               fontWeight: FontWeight.bold,
@@ -44,7 +47,7 @@ class _ProfilePageState extends State<ProfilePage> {
                 child: Padding(
                   padding: const EdgeInsets.all(16.0),
                   child: Text(
-                    'خطأ: ${snapshot.error}',
+                    'خطأ: ${snapshot.error.toString().replaceAll('Exception: ', '')}',
                     style: const TextStyle(
                       fontFamily: 'cairo',
                       color: Colors.red,
@@ -63,8 +66,6 @@ class _ProfilePageState extends State<ProfilePage> {
             }
 
             final userData = snapshot.data!;
-
-            // قراءة البيانات الديناميكية القادمة من لارافل
             String name = userData['name'] ?? 'عمار ياسر الصلاحي';
             String phone = userData['phone'] ?? 'لا يوجد رقم هاتف';
             double balance =
@@ -76,67 +77,98 @@ class _ProfilePageState extends State<ProfilePage> {
             return SingleChildScrollView(
               padding: const EdgeInsets.all(16.0),
               child: Column(
-                crossAxisAlignment: CrossAxisAlignment.center,
                 children: [
-                  const SizedBox(height: 20),
-                  // صورة البروفايل الرمزية (Avatar) مع أول حرف من الاسم
-                  CircleAvatar(
-                    radius: 50,
-                    backgroundColor: Colors.deepOrange.withOpacity(0.1),
-                    child: Text(
-                      name.isNotEmpty ? name[0] : 'U',
-                      style: const TextStyle(
-                        fontFamily: 'cairo',
-                        fontSize: 32,
-                        fontWeight: FontWeight.bold,
-                        color: Colors.deepOrange,
+                  // 🌟 كرت الحساب المحدث بالتصميم الأزرق الـ Gradient المتناسق مع باقي التطبيق غصب
+                  Container(
+                    width: double.infinity,
+                    padding: const EdgeInsets.all(24.0),
+                    decoration: BoxDecoration(
+                      gradient: const LinearGradient(
+                        colors: [Colors.blueAccent, Colors.blue],
+                        begin: Alignment.topRight,
+                        end: Alignment.bottomLeft,
                       ),
+                      borderRadius: BorderRadius.circular(24),
+                      boxShadow: [
+                        BoxShadow(
+                          color: Colors.blue.withOpacity(0.2),
+                          blurRadius: 10,
+                          offset: const Offset(0, 5),
+                        ),
+                      ],
+                    ),
+                    child: Column(
+                      children: [
+                        CircleAvatar(
+                          radius: 42,
+                          backgroundColor: Colors.white.withOpacity(0.2),
+                          child: CircleAvatar(
+                            radius: 38,
+                            backgroundColor: Colors.white,
+                            child: Text(
+                              name.isNotEmpty ? name[0] : 'U',
+                              style: const TextStyle(
+                                fontFamily: 'cairo',
+                                fontSize: 28,
+                                fontWeight: FontWeight.bold,
+                                color: Colors.blueAccent,
+                              ),
+                            ),
+                          ),
+                        ),
+                        const SizedBox(height: 14),
+                        Text(
+                          name,
+                          style: const TextStyle(
+                            fontFamily: 'cairo',
+                            fontSize: 18,
+                            fontWeight: FontWeight.bold,
+                            color: Colors.white,
+                          ),
+                        ),
+                        const SizedBox(height: 4),
+                        Text(
+                          phone,
+                          style: TextStyle(
+                            fontFamily: 'cairo',
+                            fontSize: 13,
+                            color: Colors.white.withOpacity(0.8),
+                          ),
+                        ),
+                      ],
                     ),
                   ),
-                  const SizedBox(height: 12),
-                  Text(
-                    name,
-                    style: const TextStyle(
-                      fontFamily: 'cairo',
-                      fontSize: 20,
-                      fontWeight: FontWeight.bold,
-                      color: Colors.black,
-                    ),
-                  ),
-                  const SizedBox(height: 30),
+                  const SizedBox(height: 24),
 
-                  // كرت عرض البيانات الشخصية والمالية من قاعدة البيانات
+                  // كرت تفاصيل الحساب المالي والبيانات الشخصية
                   Card(
                     shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(16),
+                      borderRadius: BorderRadius.circular(20),
                     ),
-                    elevation: 2,
+                    elevation: 0,
                     color: Colors.white,
                     child: Padding(
-                      padding: const EdgeInsets.all(16.0),
+                      padding: const EdgeInsets.all(20.0),
                       child: Column(
                         children: [
-                          // 1. حقل الاسم الكامل
                           _buildProfileItem(
                             icon: Icons.person_outline,
-                            title: 'الاسم الكامل',
+                            title: 'اسم الحساب المسجل',
                             value: name,
                           ),
-                          const Divider(height: 24),
-
-                          // 2. حقل رقم الهاتف
+                          const Divider(height: 32, color: Color(0xFFF1F3F5)),
                           _buildProfileItem(
                             icon: Icons.phone_android_outlined,
-                            title: 'رقم الهاتف',
+                            title: 'رقم الهاتف المعتمد',
                             value: phone,
                           ),
-                          const Divider(height: 24),
+                          const Divider(height: 32, color: Color(0xFFF1F3F5)),
 
-                          // 3. حقل الرصيد البنكي الحالي
+                          // حقل الرصيد متناسق مع كروت المالية
                           _buildProfileItem(
                             icon: Icons.account_balance_wallet_outlined,
-                            title: 'الرصيد البنكي الحالي',
-                            value: '$balance ريال',
+                            title: 'الرصيد المتاح حالياً',
+                            value: '${balance.toStringAsFixed(2)} ريال',
                             valueColor: Colors.green[700],
                             isBoldValue: true,
                           ),
@@ -144,29 +176,46 @@ class _ProfilePageState extends State<ProfilePage> {
                       ),
                     ),
                   ),
-                  const SizedBox(height: 40),
+                  const SizedBox(height: 32),
 
-                  // زر تسجيل الخروج
+                  // 🌟 زر تسجيل الخروج بتصميم ناعم ومتناسق مع تيم التطبيق البرتقالي والأحمر
                   SizedBox(
                     width: double.infinity,
                     height: 50,
                     child: OutlinedButton.icon(
                       style: OutlinedButton.styleFrom(
-                        side: const BorderSide(color: Colors.red),
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(12),
+                        side: const BorderSide(
+                          color: Colors.deepOrange,
+                          width: 1.2,
                         ),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(16),
+                        ),
+                        backgroundColor: Colors.deepOrange.withOpacity(0.02),
                       ),
-                      onPressed: () {
-                        // هنا نضع كود مسح التوكن من الـ SharedPreferences والعودة لصفحة الـ Login
+                      onPressed: () async {
+                        // تنظيف الكاش والتوكن بالكامل عند تسجيل الخروج
+                        SharedPreferences prefs =
+                            await SharedPreferences.getInstance();
+                        await prefs.clear();
+                        if (context.mounted) {
+                          Navigator.of(context).pushReplacementNamed(
+                            '/login',
+                          ); // عدل المسار لاسم صفحة الـ Login عندك
+                        }
                       },
-                      icon: const Icon(Icons.logout, color: Colors.red),
+                      icon: const Icon(
+                        Icons.logout,
+                        color: Colors.deepOrange,
+                        size: 20,
+                      ),
                       label: const Text(
-                        'تسجيل الخروج',
+                        'تسجيل الخروج من التطبيق',
                         style: TextStyle(
                           fontFamily: 'cairo',
-                          color: Colors.red,
+                          color: Colors.deepOrange,
                           fontWeight: FontWeight.bold,
+                          fontSize: 14,
                         ),
                       ),
                     ),
@@ -180,7 +229,6 @@ class _ProfilePageState extends State<ProfilePage> {
     );
   }
 
-  // ودجت مخصصة لبناء عناصر القائمة بشكل متناسق ومحاذى تماماً
   Widget _buildProfileItem({
     required IconData icon,
     required String title,
@@ -190,26 +238,33 @@ class _ProfilePageState extends State<ProfilePage> {
   }) {
     return Row(
       children: [
-        Icon(icon, color: Colors.grey[600], size: 24),
+        Container(
+          padding: const EdgeInsets.all(10),
+          decoration: BoxDecoration(
+            color: const Color(0xFFF8F9FA),
+            borderRadius: BorderRadius.circular(12),
+          ),
+          child: Icon(icon, color: Colors.blueGrey[600], size: 22),
+        ),
         const SizedBox(width: 16),
         Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text(
               title,
-              style: TextStyle(
+              style: const TextStyle(
                 fontFamily: 'cairo',
-                fontSize: 13,
-                color: Colors.grey[500],
+                fontSize: 12,
+                color: Colors.grey,
               ),
             ),
-            const SizedBox(height: 2),
+            const SizedBox(height: 4),
             Text(
               value,
               style: TextStyle(
                 fontFamily: 'cairo',
                 fontSize: 15,
-                fontWeight: isBoldValue ? FontWeight.bold : FontWeight.normal,
+                fontWeight: isBoldValue ? FontWeight.bold : FontWeight.w600,
                 color: valueColor ?? Colors.black87,
               ),
             ),

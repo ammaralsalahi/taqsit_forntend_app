@@ -53,7 +53,7 @@ class _LoginScreenState extends State<LoginScreen> {
                 backgroundColor: Colors.green,
               ),
             );
-            context.go('/home'); // الانتقال للصفحة الرئيسية بعد الدخول
+            context.go('/mainPage'); // الانتقال للصفحة الرئيسية بعد الدخول
           } else if (state is AuthFailure) {
             ScaffoldMessenger.of(context).showSnackBar(
               SnackBar(

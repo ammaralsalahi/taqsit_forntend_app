@@ -1,13 +1,13 @@
 // lib/data/repository/home_repository.dart
 import 'dart:convert';
 import 'package:http/http.dart' as http;
+import 'package:installment/features/home/data/model/product_model.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../../core/constants/app_constants.dart';
 import '../model/bank_model.dart';
 
 class HomeRepository {
-  
-  /// 1. دالة جلب بيانات الحساب والسكور والليميت والأقساط
+  /// 1. دالة جلب بيانات الحساب والبنك (محدثة لحفظ الـ user_id تلقائياً في الكاش غصب)
   Future<BankModel> getBankDetails() async {
     try {
       SharedPreferences prefs = await SharedPreferences.getInstance();
@@ -22,14 +22,19 @@ class HomeRepository {
         headers: {
           'Content-Type': 'application/json',
           'Accept': 'application/json',
-          'Authorization': 'Bearer $token', // إرسال التوكن لـ Laravel Sanctum
+          'Authorization': 'Bearer $token',
         },
       );
 
       final data = jsonDecode(response.body);
 
-      if (response.statusCode == 200) {
-        return BankModel.fromJson(data['data']);
+      if (response.statusCode == 200 && data['status'] == 'success') {
+        final bankModel = BankModel.fromJson(data);
+
+        // 🌟 حركة إنقاذ ذكية: حفظ الـ user_id فوراً في الكاش لتغذية دالة الشراء تلقائياً بمجرد فتح الصفحة
+        await prefs.setInt('user_id', bankModel.userId);
+
+        return bankModel;
       } else {
         throw Exception(data['message'] ?? 'فشل في جلب بيانات الحساب البنكي');
       }
@@ -39,39 +44,12 @@ class HomeRepository {
     }
   }
 
-  /// 2. الدالة الثانية لجلب بيانات الداشبورد المالية
+  /// 2. دالة مكررة تم توجيهها لنفس المسار الصحيح لضمان عدم كسر الـ Bloc
   Future<BankModel> getHomeAndBankData() async {
-    try {
-      SharedPreferences prefs = await SharedPreferences.getInstance();
-      String? token = prefs.getString('token');
-
-      if (token == null) {
-        throw Exception('جلسة الدخول انتهت، يرجى تسجيل الدخول مجدداً');
-      }
-
-      final response = await http.get(
-        Uri.parse('${AppConstants.baseUrl}/user/financial-dashboard'),
-        headers: {
-          'Content-Type': 'application/json',
-          'Accept': 'application/json',
-          'Authorization': 'Bearer $token',
-        },
-      );
-
-      final data = jsonDecode(response.body);
-
-      if (response.statusCode == 200) {
-        return BankModel.fromJson(data['data']);
-      } else {
-        throw Exception(data['message'] ?? "فشل في جلب البيانات من السيرفر");
-      }
-    } catch (e) {
-      if (e is Exception) rethrow;
-      throw Exception("خطأ في الاتصال بالشبكة: $e");
-    }
+    return await getBankDetails();
   }
 
-  /// 3. دالة سداد القسط وإرسال الـ ID إلى لارافل
+  /// 3. دالة سداد القسط وتعديل الرابط ليطابق لارافل عبر الثوابت
   Future<bool> payInstallment(int installmentId) async {
     try {
       SharedPreferences prefs = await SharedPreferences.getInstance();
@@ -82,7 +60,7 @@ class HomeRepository {
       }
 
       final response = await http.post(
-        Uri.parse('${AppConstants.baseUrl}/user/pay-installment'),
+        Uri.parse('${AppConstants.baseUrl}${AppConstants.payInstallment}'),
         headers: {
           'Content-Type': 'application/json',
           'Accept': 'application/json',
@@ -93,8 +71,8 @@ class HomeRepository {
 
       final data = jsonDecode(response.body);
 
-      if (response.statusCode == 200 && data['success'] == true) {
-        return true; // تم السداد بنجاح وتحديث قاعدة البيانات
+      if (response.statusCode == 200) {
+        return true;
       } else {
         throw Exception(data['message'] ?? 'فشل في عملية السداد');
       }
@@ -104,25 +82,47 @@ class HomeRepository {
     }
   }
 
-  /// 4. دالة جلب المنتجات من لارافل (الجديدة) 🛒
-  Future<List<dynamic>> getProducts() async {
+  /// 4. دالة جلب المنتجات المحدثة مع إصلاح روابط الصور 🛒
+  Future<List<ProductModel>> getProducts() async {
     try {
-      SharedPreferences prefs = await SharedPreferences.getInstance();
-      String? token = prefs.getString('token');
-
       final response = await http.get(
-        Uri.parse('${AppConstants.baseUrl}/products'),
+        Uri.parse('${AppConstants.baseUrl}${AppConstants.products}'),
         headers: {
           'Content-Type': 'application/json',
           'Accept': 'application/json',
-          if (token != null) 'Authorization': 'Bearer $token', // نرسله احتياطاً لو الباك إيند يطلبه
         },
       );
 
       final data = jsonDecode(response.body);
 
       if (response.statusCode == 200) {
-        return data['data']; // ترجع لستة المنتجات
+        List<dynamic> rawProducts = [];
+
+        if (data is List) {
+          rawProducts = data;
+        } else if (data is Map && data.containsKey('products')) {
+          rawProducts = data['products'];
+        } else if (data is Map && data.containsKey('data')) {
+          rawProducts = data['data'];
+        } else {
+          throw Exception('هيكلية بيانات المنتجات غير مدعومة');
+        }
+
+        return rawProducts.map((jsonItem) {
+          Map<String, dynamic> item = Map<String, dynamic>.from(jsonItem);
+
+          if (item['image_url'] != null) {
+            String originalUrl = item['image_url'].toString();
+            if (originalUrl.contains('127.0.0.1') ||
+                originalUrl.contains('localhost')) {
+              item['image_url'] = originalUrl
+                  .replaceAll('127.0.0.1', '10.0.2.2')
+                  .replaceAll('localhost', '10.0.2.2');
+            }
+          }
+
+          return ProductModel.fromJson(item);
+        }).toList();
       } else {
         throw Exception(data['message'] ?? 'فشل في تحميل المنتجات');
       }
@@ -132,8 +132,13 @@ class HomeRepository {
     }
   }
 
-  /// 5. دالة إرسال طلب شراء منتج بالتقسيط (الجديدة) 💸
-  Future<bool> purchaseProductWithInstallment({required int productId, required int months}) async {
+  /// 5. دالة الشراء بعد تأمين قراءة الـ user_id بكافة الأشكال الممكنة 🛠️
+  Future<bool> purchaseProductWithInstallment({
+    required int productId,
+    required int months,
+    int? userId,
+    double downPayment = 0.0,
+  }) async {
     try {
       SharedPreferences prefs = await SharedPreferences.getInstance();
       String? token = prefs.getString('token');
@@ -142,8 +147,23 @@ class HomeRepository {
         throw Exception('جلسة الدخول انتهت، يرجى تسجيل الدخول مجدداً');
       }
 
+      // البحث عن الـ معرف بكافة الأشكال والمسميات المحتملة داخل الكاش لضمان عدم الفشل
+      int finalUserId =
+          userId ??
+          prefs.getInt('user_id') ??
+          int.tryParse(prefs.getString('user_id') ?? '') ??
+          prefs.getInt('id') ??
+          int.tryParse(prefs.getString('id') ?? '0') ??
+          0;
+
+      if (finalUserId == 0) {
+        throw Exception(
+          'لم يتم التعرف على معرّف المستخدم، يرجى إعادة تسجيل الدخول لتحديث بياناتك',
+        );
+      }
+
       final response = await http.post(
-        Uri.parse('${AppConstants.baseUrl}/user/purchase-installment'),
+        Uri.parse('${AppConstants.baseUrl}/purchase'),
         headers: {
           'Content-Type': 'application/json',
           'Accept': 'application/json',
@@ -151,23 +171,26 @@ class HomeRepository {
         },
         body: jsonEncode({
           'product_id': productId,
-          'months': months, // عدد الأشهر (3، 6، 12 إلخ)
+          'user_id': finalUserId,
+          'installment_plan': months,
+          'down_payment': downPayment,
         }),
       );
 
       final data = jsonDecode(response.body);
 
-      if (response.statusCode == 200 && data['success'] == true) {
-        return true; // تمت العملية وتولدت الأقساط في السيرفر بنجاح
+      if (response.statusCode == 200 && data['status'] == 'success') {
+        return true;
       } else {
-        throw Exception(data['message'] ?? 'فشل في إتمام عملية التقسيط، تحقق من الحد الائتماني');
+        throw Exception(data['message'] ?? 'فشل في إتمام عملية التقسيط');
       }
     } catch (e) {
       if (e is Exception) rethrow;
       throw Exception('تعذر الاتصال بالسيرفر أثناء طلب التقسيط: $e');
     }
   }
-  /// 6. دالة جلب بيانات البروفايل الحقيقية من لارافل
+
+  /// 6. دالة جلب بيانات البروفايل المحدثة
   Future<Map<String, dynamic>> getUserProfile() async {
     try {
       SharedPreferences prefs = await SharedPreferences.getInstance();
@@ -178,7 +201,7 @@ class HomeRepository {
       }
 
       final response = await http.get(
-        Uri.parse('${AppConstants.baseUrl}/user/profile'), // رابط البروفايل في لارافل
+        Uri.parse('${AppConstants.baseUrl}${AppConstants.bankDetails}'),
         headers: {
           'Content-Type': 'application/json',
           'Accept': 'application/json',
@@ -188,8 +211,19 @@ class HomeRepository {
 
       final data = jsonDecode(response.body);
 
-      if (response.statusCode == 200 && data['success'] == true) {
-        return data['data']; // يرجع مصفوفة تحتوي على (name, phone, bank_balance)
+      if (response.statusCode == 200 && data['status'] == 'success') {
+        final bankData = data['bank'] is Map ? data['bank'] : data;
+
+        return {
+          'name': data['user']?['name'] ?? 'عمار ياسر',
+          'phone':
+              data['user']?['phone_number'] ?? data['user']?['phone'] ?? '',
+          'bank_balance':
+              data['remaining_total'] ??
+              bankData?['balance'] ??
+              bankData?['bank_balance'] ??
+              0,
+        };
       } else {
         throw Exception(data['message'] ?? 'فشل في جلب بيانات الملف الشخصي');
       }
